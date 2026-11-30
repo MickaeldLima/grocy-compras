@@ -1,0 +1,125 @@
+{
+	admin off
+	# O TLS NAO termina aqui. Quem termina e o `tailscale serve`, que tem
+	# certificado real (Let's Encrypt) e um nome de dominio de verdade.
+	# Consequencia importante: com o TLS no Tailscale, o Caddy so recebe HTTP,
+	# entao ele NUNCA precisa servir um certificado - e o problema de SNI
+	# (que so acontece quando o TLS termina num endereco IP) desaparece.
+	auto_https off
+}
+
+:8080 {
+	encode gzip zstd
+
+	# --- PWA de compras (arquivos estaticos servidos direto pelo Caddy) ---
+	handle /compras/* {
+		uri strip_prefix /compras
+		root * /srv/compras
+
+		# `no-cache` NAO e "nao guarde": e "guarde, mas revalide sempre".
+		# Sem isso o Chrome serve o JS antigo do cache HTTP mesmo depois do
+		# arquivo mudar no disco — foi exatamente o que aconteceu no
+		# desenvolvimento. Como o ETag continua valendo, a revalidacao e
+		# barata: uma resposta 304 em vez deTransferir o arquivo.
+		# Os icones sao imutaveis e podem ficar em cache de verdade.
+		@icone path *.png *.ico *.webmanifest
+		header @icone Cache-Control "public, max-age=604800"
+		header Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+
+	# --- API do Grocy: o Caddy injeta a chave, a PWA nunca a enxerga ---
+	handle /api/* {
+		reverse_proxy grocy:80 {
+			header_up GROCY-API-KEY {$GROCY_API_KEY}
+		}
+	}
+
+	# --- NFC-e da SEFAZ ---
+	# O QR Code da NFC-e aponta para a consulta da SEFAZ, que nao manda
+	# cabecalho de CORS: o fetch direto do navegador morre com "Failed to
+	# fetch". O Caddy faz de intermediario.
+	#
+	# O destino é montado como `/nfce/<host>/<caminho>?<query>` — o caminho e a
+	# query da SEFAZ vão no lugar onde eles já são um caminho e uma query, e só
+	# o host vira prefixo. As duas formas óbvias de passar isso não funcionam:
+	#
+	#   • URL inteira num parâmetro (`?u=`): o `reverse_proxy` lê a query do
+	#     destino como parte do endereço e morre com
+	#     `dial https:: unknown network https:`.
+	#   • Parâmetros separados (`?h=` + `?p=`): o Caddy decodifica o `%3F`,
+	#     `%3D` e `%26` ao montar o URI, e o valor de `p` é repartido em
+	#     caminho e query — o destino chega truncado.
+	#
+	# O host vem do QR porque a URL muda por estado (fazenda.pr.gov.br,
+	# nfe.fazenda.sp.gov.br, sefaz.mg.gov.br...). Fixar um host mandaria a
+	# consulta para a SEFAZ errada.
+	#
+	# O filtro de host é o que impede isto de virar um proxy aberto: só passa
+	# `*.gov.br`, que é onde a SEFAZ publica a consulta. Qualquer outro destino
+	# leva 403 sem chegar na rede.
+	handle /nfce/* {
+		@sefaz path_regexp host ^/nfce/(?P<host>[a-z0-9.-]+)(?P<rest>/.*)$
+		handle @sefaz {
+			@hostOk expression `{http.regexp.host.host}.matches("^[a-z0-9.-]+\\.gov\\.br$")`
+			@hostRuim not expression `{http.regexp.host.host}.matches("^[a-z0-9.-]+\\.gov\\.br$")`
+			respond @hostRuim "o proxy so fala com a SEFAZ (*.gov.br)" 403
+
+			# Tira o prefixo `/nfce/<host>` e deixa o resto como o proprio
+			# caminho da SEFAZ. A query segue intacta.
+			rewrite * {http.regexp.host.rest}
+
+			# Host sem esquema: o Caddy nao aceita placeholder junto de
+			# `https://`. A porta 443 + `transport tls` e o garante HTTPS.
+			reverse_proxy {http.regexp.host.host}:443 {
+				transport http {
+					tls
+				}
+				header_up -Origin
+				header_up -Referer
+				# O cookie da SEFAZ vem com `Domain=nfce.sefaz.rn.gov.br`. O
+				# navegador recusaria guardar esse cookie (nao e nosso dominio),
+				# e sem ele a imagem do codigo anti-robo volta como HTML em vez
+				# de JPEG — foi o que deixou a imagem quebrada no primeiro teste.
+				# Tirando o Domain, o cookie fica no nosso, que e o que permite
+				# o codigo aparecer dentro do app.
+				header_down -Set-Cookie-Domain
+			}
+		}
+		handle {
+			respond "URL de consulta invalida: use /nfce/<host>/<caminho>" 400
+		}
+	}
+
+	# --- painel do Grocy ---
+	handle {
+		reverse_proxy grocy:80 {
+			# O Grocy monta os redirecionamentos com `$_SERVER['HTTPS']`, que
+			# só fica "on" se o PHP enxergar X-Forwarded-Proto (UrlManager.php:34).
+			# Como aqui o TLS termina no Tailscale, o Caddy só recebe HTTP puro —
+			# sem esses headers, o login mandava o usuário para http:// e o
+			# Chrome bloqueava com "não é seguro".
+			#valor fixo "https", não {scheme}: do ponto de vista do Caddy o
+			# esquema É http (o TLS já foi encerrado pelo Tailscale). Repassar
+			# {scheme} aqui seria mentir ao contrário e manteria o bug.
+			header_up X-Forwarded-Proto "https"
+			header_up X-Forwarded-Host {host}
+			header_up X-Forwarded-Port {hostport}
+		}
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 5MiB
+			roll_keep 3
+		}
+	}
+}

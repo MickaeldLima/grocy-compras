@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Compras</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header id="topo">
+  <div class="topo-linha">
+    <button id="btn-voltar" class="icone" aria-label="Voltar" hidden>&#9664;</button>
+    <button id="btn-menu" class="icone" aria-label="Menu">&#9776;</button>
+    <div class="topo-centro">
+      <div id="nome-loja" class="topo-sub">Carregando…</div>
+      <div id="data-hoje" class="topo-data"></div>
+    </div>
+    <button id="btn-finalizar" class="icone final" aria-label="Finalizar" hidden>&#10003;</button>
+  </div>
+  <div class="topo-total">
+    <div id="total-rotulo" class="total-rotulo">Total da compra</div>
+    <div id="total-valor" class="total-valor">R$ 0,00</div>
+  </div>
+  <div id="contador" class="topo-contador">0 itens</div>
+</header>
+
+<!-- VIEW: Lista de compras (tela inicial) -->
+<section id="view-lista" class="view">
+  <main id="lista-compras" class="lista-compras"></main>
+
+  <nav id="acoes-lista" class="acoes-lista">
+    <button id="btn-nova-compra" class="btn btn-primario btn-largo">
+      <span class="btn-icone">+</span> Nova compra
+    </button>
+  </nav>
+</section>
+
+<!-- VIEW: Detalhe da compra (carrinho aberto) -->
+<section id="view-detalhe" class="view" hidden>
+  <div id="aviso-compra" class="aviso-compra" hidden></div>
+  <main id="lista" class="lista"></main>
+
+  <div id="vazio" class="vazio">
+    <div class="vazio-icone">&#128722;</div>
+    <p class="vazio-titulo">Nenhum item ainda</p>
+    <p class="vazio-texto">Escaneie um código de barras ou adicione na mão.</p>
+  </div>
+
+  <nav id="acoes">
+    <button id="btn-escanear" class="btn btn-primario">
+      <span class="btn-icone">&#9646;</span> Escanear
+    </button>
+    <button id="btn-manual" class="btn">
+      <span class="btn-icone">&#9998;</span> Manual
+    </button>
+    <button id="btn-cupom" class="btn">
+      <span class="btn-icone">&#129534;</span> Cupom
+    </button>
+  </nav>
+</section>
+
+<!-- ============ sheet: câmera / scanner ============ -->
+<section id="sheet-scan" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+    <h2>Escanear</h2>
+    <button id="btn-modo-manual-scan" class="btn-mini">Digitar</button>
+  </div>
+  <div class="visor"><video id="video" playsinline muted></video></div>
+  <p id="scan-dica" class="scan-dica">Centralize o código de barras</p>
+  <div id="scan-suporte" class="scan-suporte" hidden>
+    <div id="scan-alvo" class="scan-alvo"></div>
+  </div>
+  <div id="scan-digitar" class="scan-digitar" hidden>
+    <input id="scan-codigo" type="text" inputmode="numeric" autocomplete="off"
+      placeholder="Código de barras">
+    <button id="btn-scan-confirmar" class="btn btn-primario btn-largo">Buscar</button>
+  </div>
+</section>
+
+<!-- ============ sheet: item ============ -->
+<section id="sheet-item" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+    <h2 id="item-titulo">Item</h2>
+    <button id="btn-item-excluir" class="btn-mini perigo">Remover</button>
+  </div>
+
+  <div class="scroll">
+    <div id="item-lookup" class="lookup" hidden></div>
+    <div id="i-memoria" class="sug" hidden></div>
+    <div id="i-catalogo" class="sug" hidden></div>
+    <button id="i-repetir" class="repetir" type="button" hidden></button>
+
+    <label class="campo">
+      <span class="campo-rotulo">Produto</span>
+      <input id="i-nome" type="text" inputmode="text" autocomplete="off" placeholder="Nome do produto">
+    </label>
+
+    <label class="campo">
+      <span class="campo-rotulo">Código de barras</span>
+      <input id="i-codigo" type="text" inputmode="numeric" autocomplete="off" placeholder="789…">
+    </label>
+
+    <div class="campo">
+      <span class="campo-rotulo">Como informar</span>
+      <div class="segmentos" role="tablist">
+        <button class="seg active" data-modo="unitario">Unidades</button>
+        <button class="seg" data-modo="peso">Peso (kg)</button>
+        <button class="seg" data-modo="fechado">Valor fechado</button>
+      </div>
+    </div>
+
+    <div id="area-unitario" class="area">
+      <div class="dupla">
+        <label class="campo">
+          <span class="campo-rotulo">Qtd.</span>
+          <input id="i-qtd" type="text" inputmode="decimal" value="1">
+        </label>
+        <label class="campo">
+          <span class="campo-rotulo">Preço unit.</span>
+          <input id="i-preco-unit" type="text" inputmode="decimal" placeholder="0,00">
+        </label>
+      </div>
+    </div>
+
+    <div id="area-peso" class="area" hidden>
+      <label class="campo">
+        <span class="campo-rotulo">Peso (kg) — até 3 casas</span>
+        <input id="i-peso" type="text" inputmode="decimal" placeholder="0,000">
+      </label>
+      <label class="campo">
+        <span class="campo-rotulo">Preço por kg</span>
+        <input id="i-preco-kg" type="text" inputmode="decimal" placeholder="0,00">
+      </label>
+    </div>
+
+    <div id="area-fechado" class="area" hidden>
+      <label class="campo">
+        <span class="campo-rotulo">Valor total pago</span>
+        <input id="i-total-fechado" type="text" inputmode="decimal" placeholder="0,00">
+      </label>
+    </div>
+
+    <div class="ref" id="i-referencia" hidden></div>
+    <div class="nota-preco" id="preco-nota" hidden></div>
+    <div class="subtotal"><span>Subtotal</span><b id="i-subtotal">R$ 0,00</b></div>
+  </div>
+
+  <div class="sheet-pe">
+    <label id="i-catalogo-check" class="check" hidden>
+      <input id="i-salvar-catalogo" type="checkbox" checked>
+      <span>Salvar no catálogo agora
+        <i>da próxima vez o nome e o preço já vêm prontos</i>
+      </span>
+    </label>
+    <button id="btn-item-salvar" class="btn btn-primario btn-largo">Adicionar</button>
+  </div>
+</section>
+
+<!-- ============ sheet: cupom (NFC-e) ============ -->
+<section id="sheet-cupom" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+    <h2>Cupom fiscal</h2>
+    <span></span>
+  </div>
+  <div class="scroll" id="cupom-corpo"></div>
+  <div class="sheet-pe" id="cupom-pe" hidden>
+    <button id="btn-cupom-aplicar" class="btn btn-primario btn-largo">
+      Aplicar preços da nota no carrinho
+    </button>
+  </div>
+</section>
+
+<!-- ============ sheet: nota oficial na SEFAZ ============ -->
+<!-- O app abre a consulta, mostra a imagem do código anti-robô e a pessoa
+     digita o que está nela. Só depois disso o app lê a resposta. -->
+<section id="sheet-nfce" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+    <h2>Nota fiscal</h2>
+    <button id="btn-nfce-fora" class="btn-mini">Abrir no navegador &nearr;</button>
+  </div>
+  <div class="nfce-pe">
+    <div id="nfce-status" class="nfce-status"></div>
+    <div id="nfce-form" hidden>
+      <div class="nfce-codigo">
+        <img id="nfce-img" alt="Código de segurança da SEFAZ">
+        <label class="campo" style="flex:1;margin:0">
+          <span class="campo-rotulo">Código da imagem</span>
+          <input id="nfce-digito" type="text" inputmode="numeric" autocomplete="off" maxlength="8" autofocus>
+        </label>
+      </div>
+      <button id="btn-nfce-ler" class="btn btn-primario btn-largo">Ver a nota</button>
+      <button id="btn-nfce-trocar" class="btn btn-mini" style="margin-top:8px">Trocar código</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ sheet: nova compra (criar carrinho + escolher supermercado) ============ -->
+<section id="sheet-nova-compra" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+    <h2>Nova compra</h2>
+    <span></span>
+  </div>
+  <div class="scroll">
+    <div class="campo">
+      <span class="campo-rotulo">Supermercado</span>
+      <div class="grid-supermercados" id="grid-supermercados"></div>
+    </div>
+    <label class="campo">
+      <span class="campo-rotulo">Ou cadastre um novo</span>
+      <input id="nc-novo-nome" type="text" inputmode="text" autocomplete="off"
+        placeholder="Nome do supermercado (ex.: Atakarejo)">
+    </label>
+    <label class="campo">
+      <span class="campo-rotulo">Detalhes (opcional)</span>
+      <input id="nc-obs" type="text" autocomplete="off"
+        placeholder="Ex.: compra do mês, unidade Boa Viagem">
+    </label>
+    <div id="nc-erro" class="erro" hidden></div>
+  </div>
+  <div class="sheet-pe">
+    <button id="btn-nc-criar" class="btn btn-primario btn-largo">Criar carrinho</button>
+  </div>
+</section>
+
+<!-- ============ sheet: menu (produtos salvos / preferências / ajuda) ============ -->
+<section id="sheet-menu" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button id="menu-voltar" class="fechar" aria-label="Voltar ao menu" hidden>&#8249;</button>
+    <h2 id="menu-titulo">Menu</h2>
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+  </div>
+  <div id="menu-conteudo" class="scroll"></div>
+</section>
+
+<!-- ============ sheet: finalizar ============ -->
+<section id="sheet-final" class="sheet" aria-hidden="true">
+  <div class="sheet-topo">
+    <button class="fechar" data-fechar aria-label="Fechar">&times;</button>
+    <h2>Finalizar compra</h2>
+    <span></span>
+  </div>
+  <div class="scroll">
+    <div class="rev" id="rev-resumo"></div>
+    <label class="campo">
+      <span class="campo-rotulo">Salvar como lista de compras?</span>
+      <select id="f-lista">
+        <option value="">Não</option>
+      </select>
+    </label>
+    <div id="f-erro" class="erro" hidden></div>
+  </div>
+  <div class="sheet-pe">
+    <button id="btn-salvar-compra" class="btn btn-primario btn-largo">Salvar no histórico</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+// Rede de segurança do carregamento.
+//
+// Se o `app.js` não conseguir rodar — erro de sintaxe num módulo, import de
+// símbolo que não existe, arquivo velho em cache ao lado de arquivo novo — o
+// `<script type="module">` nem chega a executar, e a tela fica em "Carregando…"
+// para sempre, sem botão e sem mensagem. Já aconteceu: o app inteiro morreu
+// por causa de um `import` de função nova, e a única pista era abrir o console.
+//
+// Este aviso é do HTML, não do app, justamente por isso: roda mesmo quando o
+// módulo não roda.
+(function () {
+  var avisou = false;
+  setTimeout(function () {
+    if (window.__comprasPronto || avisou) return;
+    avisou = true;
+    var nome = document.querySelector("#nome-loja");
+    if (!nome) return;
+    nome.textContent = "Não consegui carregar";
+    nome.style.color = "#ff6b6b";
+    var aviso = document.querySelector("#contador");
+    if (aviso) {
+      aviso.innerHTML = 'O app ficou com uma versão antiga em cache.<br>' +
+        '<button class="btn-mini" style="margin-top:8px" onclick="location.reload()">Recarregar</button>';
+    }
+  }, 8000);
+})();
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

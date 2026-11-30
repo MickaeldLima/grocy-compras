@@ -1,0 +1,10 @@
+﻿data/
+*.log
+
+# Segredo da API: o Caddy injeta em tempo de requisição, nunca versiona.
+.env
+
+# Ferramentas de um dia só, já filtradas pro README.
+listar-endpoints.js
+sondar-preco.js
+schema-tmp.php

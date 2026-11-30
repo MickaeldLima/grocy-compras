@@ -1,0 +1,43 @@
+services:
+  grocy:
+    image: linuxserver/grocy:latest
+    container_name: grocy
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      # O banco fica em /config/data/grocy.db (nao em /data) nesta imagem.
+      - ./data/grocy/config:/config
+    # A imagem linuxserver/grocy serve em 80 (e 443) - nao em 9283.
+    expose:
+      - "80"
+    networks:
+      - compras
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    depends_on:
+      - grocy
+    environment:
+      # O Caddy injeta este header na API. Precisa estar aqui, senao o
+      # {$GROCY_API_KEY} vira string vazia e a API responde 401.
+      - GROCY_API_KEY=${GROCY_API_KEY}
+      - TZ=${TZ}
+    ports:
+      # Só localhost. O unico caminho de entrada é o `tailscale serve`,
+      # ou seja: nada disso fica exposto na sua rede local.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./compras:/srv/compras:ro
+      - ./data/caddy:/data
+      - ./data/caddy/config:/config
+    networks:
+      - compras
+
+networks:
+  compras:

@@ -1,0 +1,550 @@
+/* Compras — tema escuro, alvos grandes (mão molhada, uso rápido no corredor) */
+
+:root {
+  --bg: #0d1117;
+  --bg2: #161b22;
+  --bg3: #21262d;
+  --linha: #30363d;
+  --txt: #e6edf3;
+  --txt2: #8b949e;
+  --txt3: #6e7681;
+  --ok: #3fb950;
+  --alerta: #d29922;
+  --erro: #f85149;
+  --prim: #238636;
+  --prim-hi: #2ea043;
+  --raio: 12px;
+  --seg: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/* `hidden` precisa vencer qualquer `display` de classe/id (ex.: #acoes é grid). */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  overscroll-behavior-y: none;
+}
+
+body {
+  display: flex; flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(76px + var(--seg));
+}
+
+/* ---------------- topo ---------------- */
+
+#topo {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--linha);
+  padding-bottom: 10px;
+}
+
+.topo-linha {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px 4px;
+}
+
+.topo-centro { flex: 1; text-align: center; }
+.topo-sub { font-size: 15px; font-weight: 600; }
+.topo-data { font-size: 12px; color: var(--txt3); }
+
+.topo-total { text-align: center; padding: 2px 12px 4px; }
+.total-rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--txt3); }
+.total-valor {
+  font-size: 40px; font-weight: 700; line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  transition: color .18s;
+}
+.total-valor.pisca { color: var(--ok); }
+.topo-contador { text-align: center; font-size: 12px; color: var(--txt3); }
+
+.icone {
+  background: var(--bg3); border: 1px solid var(--linha); color: var(--txt2);
+  width: 36px; height: 36px; border-radius: 9px; font-size: 17px; cursor: pointer;
+  flex: none;
+}
+.icone:active { background: var(--bg); }
+
+/* Finalizar: some da tela até ter item, quando vira o alvo principal */
+.icone.final {
+  background: var(--prim); border-color: var(--prim-hi); color: #fff;
+  font-size: 21px; font-weight: 700;
+}
+.icone.final:active { background: var(--prim-hi); }
+
+/* ---------------- lista ---------------- */
+
+.lista { flex: 1; padding: 8px 0 16px; }
+
+.item {
+  display: flex; align-items: stretch; gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--linha);
+  cursor: pointer;
+}
+.item:active { background: var(--bg2); }
+
+.item-foto {
+  width: 46px; height: 46px; flex: none;
+  object-fit: cover; border-radius: 8px;
+  background: var(--bg3);
+}
+
+.item-corpo { flex: 1; min-width: 0; }
+.item-nome {
+  font-size: 15px; font-weight: 500; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.item-meta { font-size: 12px; color: var(--txt3); margin-top: 3px; }
+.item-tags { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+
+.tag {
+  font-size: 10px; padding: 2px 7px; border-radius: 20px;
+  border: 1px solid var(--linha); color: var(--txt2);
+}
+.tag.ok { color: var(--ok); border-color: #1f6f2e; }
+.tag.alerta { color: var(--alerta); border-color: #6b4d00; }
+.tag.erro { color: var(--erro); border-color: #7d2a25; }
+
+.item-dir { text-align: right; display: flex; flex-direction: column; justify-content: center; }
+.item-sub { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.item-qtd { font-size: 11px; color: var(--txt3); }
+
+.qstep { display: flex; align-items: center; gap: 10px; }
+.qstep button {
+  width: 34px; height: 34px; border-radius: 9px; flex: none;
+  background: var(--bg3); border: 1px solid var(--linha); color: var(--txt);
+  font-size: 19px; line-height: 1; cursor: pointer;
+}
+.qstep button:active { background: var(--prim); border-color: var(--prim-hi); }
+.qstep span { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; font-size: 15px; }
+
+/* ---------------- vazio ---------------- */
+
+.vazio { padding: 48px 32px; text-align: center; color: var(--txt3); }
+.vazio-icone { font-size: 44px; }
+.vazio-titulo { color: var(--txt2); font-size: 16px; margin: 10px 0 4px; }
+.vazio-texto { font-size: 13px; line-height: 1.5; }
+
+/* ---------------- barra de ações ---------------- */
+
+#acoes {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px;
+  padding: 10px 12px calc(10px + var(--seg));
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  border-top: 1px solid var(--linha);
+}
+
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 15px 10px; border-radius: var(--raio);
+  background: var(--bg3); border: 1px solid var(--linha); color: var(--txt);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.btn:active { transform: scale(.98); }
+.btn-primario { background: var(--prim); border-color: var(--prim-hi); }
+.btn-primario:active { background: var(--prim-hi); }
+.btn-largo { width: 100%; }
+.btn-icone { font-size: 15px; }
+.btn[disabled] { opacity: .5; pointer-events: none; }
+
+.btn-mini {
+  background: var(--bg3); border: 1px solid var(--linha); color: var(--txt2);
+  padding: 7px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+}
+.btn-mini.perigo { color: var(--erro); border-color: #7d2a25; }
+
+/* ---------------- sheets ---------------- */
+
+.sheet {
+  position: fixed; inset: 0; z-index: 60;
+  display: none; flex-direction: column;
+  background: var(--bg);
+}
+.sheet.aberto { display: flex; }
+.sheet::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: rgba(0,0,0,.5);
+}
+
+.sheet-topo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-bottom: 1px solid var(--linha); background: var(--bg2);
+}
+.sheet-topo h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; }
+.fechar {
+  width: 34px; height: 34px; flex: none; border-radius: 9px;
+  background: var(--bg3); border: 1px solid var(--linha);
+  color: var(--txt2); font-size: 22px; line-height: 1; cursor: pointer;
+}
+
+.scroll { flex: 1; overflow-y: auto; padding: 14px; }
+
+/* Página da SEFAZ dentro do app. `flex: 1` + `min-height: 0` é o que deixa o
+ * iframe ocupar o espaço que sobrar — sem o `min-height`, o flex item não
+ * encolhe abaixo do conteúdo e a sheet inteira cresce junto. */
+.nfce-frame {
+  flex: 1; min-height: 0; width: 100%;
+  border: 0; background: #fff;
+}
+
+.sheet-pe {
+  padding: 12px 14px calc(12px + var(--seg));
+  border-top: 1px solid var(--linha); background: var(--bg2);
+}
+
+.nfce-pe {
+  flex: none; padding: 12px 14px calc(12px + var(--seg));
+  border-top: 1px solid var(--linha); background: var(--bg2);
+}
+.nfce-status:not(:empty) { margin-bottom: 10px; }
+.nfce-status .aviso { margin-bottom: 0; }
+
+/* Imagem do código + campo lado a lado. O `&lt;img&gt;` é o que a pessoa lê,
+   então ele não pode ser espremido nem esticado de um jeito que embaralhe o
+   código — por isso largura fixa e `object-fit: contain`. */
+.nfce-codigo { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 10px; }
+.nfce-codigo img {
+  flex: none; width: 120px; height: 52px;
+  object-fit: contain; background: #fff; border-radius: 6px;
+}
+
+/* ---------------- campos ---------------- */
+
+.campo { display: block; margin-bottom: 14px; }
+.campo-rotulo {
+  display: block; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--txt3); margin-bottom: 5px;
+}
+
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 13px 14px;
+  background: var(--bg2); border: 1px solid var(--linha); border-radius: 10px;
+  color: var(--txt); font-size: 16px; font-family: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--prim-hi); }
+input::placeholder, textarea::placeholder { color: var(--txt3); }
+textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+.scan-digitar { display: grid; gap: 10px; padding: 14px; }
+/* `hidden` precisa vencer as regras de display do autor — sem isto, esconder um
+   elemento que tem `display` no CSS não faz nada. */
+[hidden] { display: none !important; }
+input[type=number] { font-variant-numeric: tabular-nums; }
+
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.segmentos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg {
+  padding: 12px 6px; border-radius: 10px; font-size: 13px; font-weight: 600;
+  background: var(--bg2); border: 1px solid var(--linha); color: var(--txt2); cursor: pointer;
+}
+.seg.active { background: var(--prim); border-color: var(--prim-hi); color: #fff; }
+
+/* ---------------- referência / avisos ---------------- */
+
+.lookup, .ref {
+  background: var(--bg2); border: 1px solid var(--linha);
+  border-radius: 10px; padding: 11px 13px; margin-bottom: 14px; font-size: 13px;
+}
+.ref { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ref-rot { color: var(--txt2); }
+.ref-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Aviso de "preço veio preenchido". Fica âmbar de propósito: é o campo que a
+   pessoa precisa conferir antes de gravar, não um detalhe decorativo. Some no
+   primeiro toque no campo de preço. */
+.nota-preco {
+  margin-top: 8px; padding: 9px 11px;
+  background: #2a2410; border: 1px solid #4a3d15; border-radius: 8px;
+  color: #e3b341; font-size: 12px; line-height: 1.4;
+}
+.nota-preco b { color: #f2cc60; }
+
+.subtotal {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px; margin-top: 4px;
+  background: var(--bg2); border: 1px solid var(--linha); border-radius: var(--raio);
+  font-size: 15px;
+}
+.subtotal b { font-size: 22px; font-variant-numeric: tabular-nums; }
+
+.aviso {
+  background: #1c2a1c; border: 1px solid #1f6f2e; color: #7ee787;
+  padding: 13px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+}
+.erro {
+  background: #2d1416; border: 1px solid #7d2a25; color: #ff9492;
+  padding: 13px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ---------------- sugestões (memória local + catálogo) ---------------- */
+
+/* Tudo que o app "já sabe" e oferece em um toque. Fica acima do campo de
+   nome porque é uma resposta à pergunta "como eu digito isso?" — esconder
+   embaixo do campo obrigaria a rolagem para ver a ajuda. */
+.sug {
+  background: var(--bg2); border: 1px solid var(--linha);
+  border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+}
+.sug-topo {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--txt3); margin-bottom: 7px;
+}
+.sug-nomes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  background: var(--bg3); border: 1px solid var(--linha); color: var(--txt);
+  border-radius: 20px; padding: 8px 12px; font-size: 13px; cursor: pointer;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chip:active { background: var(--prim); border-color: var(--prim-hi); color: #fff; }
+.chip small { color: var(--txt3); font-size: 11px; margin-left: 5px; }
+.chip:active small { color: #c9f0d0; }
+
+/* linha de resultado do catálogo: nome + preço médio do Grocy */
+.sug-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 2px; background: none; border: 0; border-top: 1px solid var(--linha);
+  color: var(--txt); font-family: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.sug-item:first-of-type { border-top: 0; }
+.sug-item:active { color: var(--prim-hi); }
+.sug-item .sug-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sug-item .sug-preco { color: var(--txt3); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* selo de "este produto já tem código de barras": é o que faz o toque
+   ahorrar os 13 dígitos na próxima compra. */
+.sug-code {
+  flex: none; font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--txt3); border: 1px solid var(--linha); border-radius: 4px;
+  padding: 2px 5px;
+}
+
+.sug-acao {
+  display: block; width: 100%; margin-top: 9px;
+  background: var(--bg3); border: 1px dashed var(--linha); color: var(--txt2);
+  border-radius: 8px; padding: 9px; font-size: 13px; cursor: pointer; font-family: inherit;
+}
+.sug-acao:active { border-color: var(--prim-hi); color: var(--prim-hi); }
+
+/* o mesmo código de barras já está na lista: somar em vez de duplicar */
+.repetir {
+  display: block; width: 100%; text-align: left; margin-bottom: 12px;
+  background: #1c2a1c; border: 1px solid #1f6f2e; color: #7ee787;
+  border-radius: 10px; padding: 11px 13px; font-size: 13px; font-family: inherit; cursor: pointer;
+}
+.repetir b { color: #c9f0d0; }
+.repetir:active { background: #24402a; }
+
+.check {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 10px; font-size: 13px; color: var(--txt2); cursor: pointer;
+}
+.check input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--prim-hi); }
+.check span { line-height: 1.35; }
+.check i { display: block; color: var(--txt3); font-size: 11px; font-style: normal; margin-top: 2px; }
+
+/* ---------------- revisão ---------------- */
+
+.rev { margin-bottom: 14px; }
+
+.rev-linha {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 9px 0; border-bottom: 1px solid var(--linha); font-size: 14px;
+}
+.rev-linha span { color: var(--txt2); }
+.rev-linha b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------------- scanner ---------------- */
+
+.visor {
+  flex: 1; position: relative; background: #000;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+#video { width: 100%; height: 100%; object-fit: cover; }
+
+.visor::after {
+  content: ""; position: absolute; inset: 0;
+  box-shadow: 0 0 0 100vmax rgba(0,0,0,.45);
+  pointer-events: none;
+}
+
+.scan-alvo {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: 78%; height: 34%; border-radius: 10px;
+  box-shadow: 0 0 0 2000px rgba(0,0,0,.45);
+  border: 2px solid var(--ok);
+}
+
+.scan-dica {
+  text-align: center; padding: 14px; font-size: 13px; color: var(--txt2);
+  background: var(--bg2);
+}
+.scan-dica.erro { color: var(--erro); }
+
+/* ---------------- toast ---------------- */
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(90px + var(--seg));
+  transform: translateX(-50%);
+  z-index: 90; max-width: 90vw;
+  padding: 12px 18px; border-radius: 22px;
+  background: var(--bg3); border: 1px solid var(--linha);
+  font-size: 14px; text-align: center;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5);
+  animation: sobe .2s ease;
+}
+.toast.ok { border-color: #1f6f2e; color: #7ee787; }
+.toast.erro { border-color: #7d2a25; color: #ff9492; }
+
+@keyframes sobe { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+/* ---------------- telas (lista de compras vs carrinho) ---------------- */
+
+.view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+/* lista de compras (tela inicial) */
+.lista-compras { flex: 1; padding: 8px 0 16px; }
+
+.compra-linha {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 14px;
+  background: transparent; border: 0; border-bottom: 1px solid var(--linha);
+  color: var(--txt); font: inherit; text-align: left; cursor: pointer;
+}
+.compra-linha:active { background: var(--bg2); }
+
+.compra-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.compra-topo { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.compra-loja { font-weight: 600; font-size: 16px; }
+.compra-data { font-size: 13px; color: var(--txt3); }
+.compra-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.compra-itens { font-size: 12px; color: var(--txt3); }
+
+.compra-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.compra-total { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.compra-acao { font-size: 12px; color: var(--ok); }
+
+.tag-ok { color: var(--ok); border-color: #1f6f2e; background: #12301c; }
+.tag-alerta { color: var(--alerta); border-color: #6b4d00; background: #2a2410; }
+
+/* botão "+ Nova compra" fixo no rodapé */
+.acoes-lista {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  padding: 10px 12px calc(10px + var(--seg));
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  border-top: 1px solid var(--linha);
+}
+
+/* aviso no topo do carrinho (finalizada / reaberta / detalhes) */
+.aviso-compra {
+  margin: 10px 12px 0; padding: 12px;
+  border: 1px solid var(--linha); border-radius: 10px;
+  background: var(--bg2); color: var(--txt2); font-size: 13px; line-height: 1.45;
+}
+.aviso-compra.alerta { border-color: #6b4d00; background: #2a2410; color: var(--alerta); }
+.aviso-compra .btn { margin-top: 10px; }
+.compra-obs { color: var(--txt); margin-bottom: 6px; }
+.aviso-compra:not(.alerta) .compra-obs:only-child { margin-bottom: 0; }
+
+/* ---------------- grid de supermercados (sheet "Nova compra") ---------------- */
+
+.grid-supermercados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 520px) {
+  .grid-supermercados { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* card + botão remover sobreposto no canto */
+.sm-wrapper { position: relative; min-width: 0; }
+
+.sm-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-height: 76px; padding: 12px 26px 12px 8px;
+  background: var(--bg2); border: 2px solid var(--linha); border-radius: 10px;
+  color: var(--txt); font: inherit; font-size: 13px; font-weight: 600; text-align: center;
+  cursor: pointer; touch-action: manipulation;
+  transition: border-color .12s, background .12s;
+}
+.sm-card.selecionado {
+  border-color: var(--prim-hi); background: #12301c; color: var(--ok);
+}
+.sm-card.criar {
+  padding-right: 8px;
+  border-style: dashed; border-color: var(--txt3); color: var(--txt2); font-weight: 500;
+}
+.sm-card.criar.selecionado { border-style: solid; border-color: var(--prim-hi); color: var(--ok); }
+
+.sm-icone { font-size: 22px; line-height: 1; }
+.sm-nome {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* alvo de toque de 32px, longe do centro do card para não remover sem querer */
+.sm-del {
+  position: absolute; top: 4px; right: 4px;
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: 0; color: var(--txt3);
+  font-size: 14px; line-height: 1; cursor: pointer; touch-action: manipulation;
+}
+.sm-del:active { background: #2d1416; color: #ff9492; }
+
+/* ---------------- menu (☰) ---------------- */
+
+.menu-opcao {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 14px; margin-bottom: 8px;
+  background: var(--bg2); border: 1px solid var(--linha); border-radius: var(--raio);
+  color: var(--txt); font: inherit; text-align: left; cursor: pointer;
+}
+.menu-opcao:active { background: var(--bg3); }
+.menu-icone {
+  width: 38px; height: 38px; flex: none; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg3); font-size: 19px; font-weight: 700; color: var(--txt2);
+}
+.menu-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-texto b { font-size: 15px; font-weight: 600; }
+.menu-texto small { font-size: 12px; color: var(--txt3); }
+.menu-seta { font-size: 22px; color: var(--txt3); }
+
+/* produtos salvos */
+.prod-lista { margin-top: 10px; }
+.prod-contagem { font-size: 12px; color: var(--txt3); margin: 0 0 6px; }
+.prod-vazio { color: var(--txt3); font-size: 14px; text-align: center; padding: 24px 8px; line-height: 1.5; }
+
+.prod { border-bottom: 1px solid var(--linha); }
+.prod summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 2px; cursor: pointer; list-style: none;
+}
+.prod summary::-webkit-details-marker { display: none; }
+.prod[open] summary { color: var(--ok); }
+.prod-nome { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prod-preco { flex: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--txt2); }
+
+.prod-info { padding: 0 2px 14px; font-size: 13px; color: var(--txt2); }
+.prod-rotulo {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--txt3); margin: 8px 0 4px;
+}
+.prod-codigos code {
+  display: inline-block; margin: 0 4px 4px 0; padding: 2px 6px;
+  background: var(--bg3); border-radius: 5px; font-size: 12px;
+}
+.prod-hist { list-style: none; margin: 0; padding: 0; }
+.prod-hist li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.prod-hist b { color: var(--txt); font-variant-numeric: tabular-nums; }
